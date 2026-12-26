@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Модель 2: игра-бродилка, версия 6</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<body class="demo">
+  <div class="demo__scene" aria-hidden="true"><img src="img/zdanie.webp" alt="" width="362" height="404"><img src="img/zdanie.webp" alt="" width="362" height="404"><img src="img/zdanie.webp" alt="" width="362" height="404"></div>
+  <main class="demo__page">
+    <section class="paper demo__paper">
+      <h1>Модель 2: игра-бродилка, версия 6</h1>
+      <p>Студент руководит небольшой компанией и&nbsp;решает, где учиться. Он&nbsp;выбирает персонажа, читает шесть понятий и&nbsp;выходит на&nbsp;карту кампуса с&nbsp;тремя одинаковыми университетами.</p>
+      <p>Он&nbsp;нажимает на&nbsp;здание, и&nbsp;персонаж сам доходит до&nbsp;двери. У&nbsp;входа четыре стенда с&nbsp;карточками: программа, ИИ на&nbsp;программе, проверка ответов ИИ, оценивание работ. После карточек три вопроса о&nbsp;том, что в&nbsp;них было.</p>
+      <p>После трех университетов студент выбирает один, отвечает на&nbsp;29 утверждений о&nbsp;нем, оценивает намерение записаться в&nbsp;каждый из&nbsp;трех и&nbsp;делает окончательный выбор.</p>
+      <p>Группы отличаются только одной карточкой University&nbsp;B. В&nbsp;University&nbsp;A и&nbsp;University&nbsp;C во&nbsp;всех группах одно и&nbsp;то же.</p>
+      <table class="levels">
+        <thead><tr><th>Группа</th><th><span class="levels__uni">University </span>A</th><th><span class="levels__uni">University </span>B</th><th><span class="levels__uni">University </span>C</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>все низкие</td><td>все низкие</td><td>все низкие</td></tr>
+          <tr><td>2</td><td>все низкие</td><td class="levels__high">высокий PVR</td><td>все низкие</td></tr>
+          <tr><td>3</td><td>все низкие</td><td class="levels__high">высокий TR</td><td>все низкие</td></tr>
+          <tr><td>4</td><td>все низкие</td><td class="levels__high">высокий TA</td><td>все низкие</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <nav class="demo__links" aria-label="Открыть игру">
+      <a class="btn" href="index.html?demo=1&amp;group=1">Группа 1 (контрольная)</a>
+      <a class="btn" href="index.html?demo=1&amp;group=2">Группа 2: высокий PVR</a>
+      <a class="btn" href="index.html?demo=1&amp;group=3">Группа 3: высокий TR</a>
+      <a class="btn" href="index.html?demo=1&amp;group=4">Группа 4: высокий TA</a>
+      <a class="btn btn--back demo__plain" href="index.html">Как увидит студент</a>
+    </nav>
+    <p class="paper demo__note">В&nbsp;четырех вариантах по&nbsp;группам ответы не&nbsp;сохраняются, а&nbsp;в конце видно, что записала бы&nbsp;игра. «Как увидит студент» - обычная игра со&nbsp;случайной группой. Музыку и&nbsp;звуки можно выключить кнопкой ♫ вверху.</p>
+  </main>
+</body>
+</html>
