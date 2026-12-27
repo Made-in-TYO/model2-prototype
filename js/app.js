@@ -29,7 +29,7 @@
   var CARDS = window.M2_CARDS;
   var PANES = window.M2_PANES;
   var AUDIO = window.M2_AUDIO || { begin: function () {}, setEnabled: function () {}, sfx: function () {}, finish: function () {} };
-  var STUDY_VERSION = "m2-v6-2026-12-27.3";
+  var STUDY_VERSION = "m2-v6-2026-12-28.1";
   var LANG = "ru"; // язык, на котором идет игра, записывается в поле lang
   var SAVE_V = 8; // 26.12 конец игры другой, 27.12 новое поле в записи: недоигранное в старой версии не продолжаем, игра начинается сначала
   var UNIS = ["A", "B", "C"];

@@ -17,6 +17,7 @@
 
   var ctx = null, master = null, music = null, ready = {}, asked = {};
   var enabled = true, ended = false, hidden = false, stepNo = 0;
+  var clock = null, doubt = false, busy = 0; // проверка, что звук и правда идет (см. check)
   var made = 0; // сколько записей запущено (для тестов)
 
   function nothing() { /* без этого звука игра продолжается */ }
@@ -108,10 +109,39 @@
         master.connect(ctx.destination);
       } catch (e) { ctx = null; return; }
     }
-    if (ctx.state !== "running" && !hidden) wake();
+    if (ctx.state !== "running" && !hidden) { wake(); mark(); }
     load();
     decode();
     startMusic();
+  }
+
+  // Айфон после погасшего экрана, другого приложения или звонка иногда отвечает, что звук играет, а на самом деле тихо:
+  // часы звука стоят. Это ошибка WebKit, будит его только пауза и запуск заново, то же, что два нажатия на ♫.
+  // Поэтому при нажатии смотрим, идут ли часы, а после возвращения в игру первым нажатием перезапускаем звук всегда.
+  function mark() { clock = { audio: ctx.currentTime, real: Date.now() }; }
+  function stuck() {
+    var was = clock, real = Date.now();
+    if (!was) mark();
+    if (!was || real - was.real < 500) return false;
+    mark();
+    return clock.audio - was.audio < 0.05;
+  }
+  function restart() {
+    if (Date.now() - busy < 1500) return; // прошлый перезапуск еще идет
+    busy = Date.now();
+    doubt = false;
+    function go() {
+      busy = 0;
+      if (enabled && !ended && !hidden) { wake(); startMusic(); mark(); }
+    }
+    try { var p = ctx.suspend(); if (p && p.then) p.then(go, go); else go(); } catch (e) { go(); }
+  }
+  // Спит - будим сразу, пока действует нажатие (первый раз телефон иначе не разрешит). Паузу в состоянии interrupted не
+  // просим: айфон может на нее так и не ответить.
+  function check(tap) {
+    if (!ctx || !enabled || ended || hidden) return;
+    if (ctx.state !== "running") { wake(); startMusic(); mark(); }
+    else if (stuck() || (tap && doubt)) restart();
   }
 
   function setEnabled(on) {
@@ -149,9 +179,7 @@
   // Телефон разрешает звук, только когда палец отпустили, а после звонка или другого приложения может усыпить его сам.
   // Поэтому при каждом нажатии проверяем, что звук не спит.
   ["touchend", "click", "keydown"].forEach(function (name) {
-    document.addEventListener(name, function () {
-      if (ctx && enabled && !ended && !hidden && ctx.state !== "running") { wake(); startMusic(); }
-    }, true);
+    document.addEventListener(name, function () { check(true); }, true);
   });
 
   // Вкладка скрыта - пауза, вернулись - продолжаем (если звук включен и игра не закончена).
@@ -160,7 +188,13 @@
     if (!ctx) return;
     try {
       if (hidden) ctx.suspend();
-      else if (enabled && !ended) { wake(); startMusic(); }
+      else if (enabled && !ended) {
+        wake();
+        startMusic();
+        mark();
+        doubt = true;
+        setTimeout(function () { check(false); }, 1000);
+      }
     } catch (e) { /* нет */ }
   });
 
