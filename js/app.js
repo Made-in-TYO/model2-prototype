@@ -29,9 +29,9 @@
   var CARDS = window.M2_CARDS;
   var PANES = window.M2_PANES;
   var AUDIO = window.M2_AUDIO || { begin: function () {}, setEnabled: function () {}, sfx: function () {}, finish: function () {} };
-  var STUDY_VERSION = "m2-v6-2026-12-27";
-  var LANG = "ru"; // язык текстов, записывается в поле lang
-  var SAVE_V = 7; // 26.12 конец игры другой: недоигранное в старой версии не продолжаем, игра начинается сначала
+  var STUDY_VERSION = "m2-v6-2026-12-27.2";
+  var LANG = "ru"; // язык, на котором идет игра, записывается в поле lang
+  var SAVE_V = 8; // 26.12 конец игры другой, 27.12 новое поле в записи: недоигранное в старой версии не продолжаем, игра начинается сначала
   var UNIS = ["A", "B", "C"];
   var CHECK_PARAMS = ["TR", "PVR", "TA"]; // порядок вопросов проверки
   var SURVEY = ["PVR", "TR", "TA", "PR", "PIC"]; // порядок экранов анкеты, как в PDF
@@ -47,7 +47,11 @@
   var isDemo = demoGroup > 0;
   var apiUrl = typeof CFG.STUDY_API_URL === "string" ? CFG.STUDY_API_URL.replace(/^\s+|\s+$/g, "") : "";
   var mode = isDemo ? "demo" : (apiUrl ? "real" : "prototype");
-  // Выключатели: в демо их можно включить параметрами адреса, в обычном режиме параметры адреса не читаются.
+  // Метка ссылки (?from=itmo): у каждой страны, вуза или группы студентов своя ссылка, и в таблице видно, откуда пришел участник.
+  // Начинается с буквы, до 20 знаков: латинские буквы, цифры и «_». Без метки или с неправильной меткой - none.
+  var SOURCE = String(params.get("from") || "").toLowerCase();
+  if (!/^[a-z][a-z0-9_]{0,19}$/.test(SOURCE)) SOURCE = "none";
+  // Выключатели: в демо их можно включить параметрами адреса, в обычном режиме из адреса читается только метка ссылки.
   var showPrice = CFG.SHOW_PRICE === true || (isDemo && params.get("price") === "1");
   var cNoInfo = CFG.C_NO_INFO === true || (isDemo && params.get("cnoinfo") === "1");
   var demoLayout = isDemo && /^(ABC|ACB|BAC|BCA|CAB|CBA)$/.test(params.get("layout") || "") ? params.get("layout").split("") : null;
@@ -102,6 +106,27 @@
       store.setItem(KEY, raw);
       lastRaw = raw;
     } catch (e) { /* хранилище переполнено */ }
+  }
+
+  // ---------- Язык ----------
+  // Русские тексты лежат в content.js, остальные в content_en.js и так далее, какие предлагать, написано в config.js (LANGS).
+  // Участник выбирает язык на первом экране, дальше вся игра на нем: тексты C заменяются текстами этого языка. Надписи демо всегда
+  // русские, их видят только исследователи. Пока игра не начата, выбранный язык помнит эта вкладка, потом он лежит в записи (lang).
+  var RU = {}, OTHER = window.M2_LANGS || {}, tab = pickStorage("sessionStorage"), LANG_KEY = "nirma-m2v6-lang";
+  for (var part in C) RU[part] = C[part];
+  var LANGS = (CFG.LANGS || ["ru"]).filter(function (k) { return k === "ru" || OTHER[k]; });
+  function texts(k) { return k === "ru" ? RU : OTHER[k]; }
+  function setLang(k) {
+    LANG = LANGS.indexOf(k) >= 0 ? k : LANGS[0];
+    for (var p in RU) if (p !== "demo") C[p] = texts(LANG)[p];
+    document.documentElement.lang = LANG;
+    document.title = C.start.title.text;
+  }
+  // Язык, который уже выбран: в демо его можно задать адресом (?lang=en), в обычной игре только на экране выбора.
+  function knownLang() {
+    var k = isDemo && params.get("lang");
+    try { k = k || tab.getItem(LANG_KEY); } catch (e) { /* нет хранилища */ }
+    return LANGS.length < 2 ? LANGS[0] : (LANGS.indexOf(k) >= 0 ? k : null);
   }
 
   // ---------- Вспомогательное ----------
@@ -223,7 +248,7 @@
   var renderedAt = 0; // по таймеру браузера, как и answer.at
   var answer = { at: 0, box: null, area: null }; // последний ответ: когда, на чем он стоит и где нельзя нажать сразу после него
   var paused = false; // персонаж идет к стенду: это время никуда не записывается, кроме t_total
-  var screen = null; // start, under18, avatar, concepts, map, walk, uni, check, choice, survey, intent, final, already
+  var screen = null; // lang, start, under18, avatar, concepts, map, walk, uni, check, choice, survey, intent, final, already
   var ui = {}; // временное состояние экрана, не сохраняется
 
   function emptyRecord() {
@@ -401,8 +426,33 @@
   }
 
   // =====================================================================
-  // 1. Старт
+  // 1. Язык и старт
   // =====================================================================
+  RENDER.lang = function () {
+    var kids = LANGS.map(function (k, i) {
+      var t = texts(k).extra.langTitle.text;
+      return i ? el("p", { class: "langs__also", lang: k, text: t }) : heading("h1", t, { lang: k });
+    });
+    kids.push(el("div", { class: "langs" }, LANGS.map(function (k) {
+      return el("button", { type: "button", class: "btn", lang: k, "data-lang": k, onclick: function () {
+        try { tab.setItem(LANG_KEY, k); } catch (e) { /* хранилище переполнено */ }
+        setLang(k);
+        startMs = 0; // время на старте считается с этого момента
+        pageLoadedAt = mark();
+        before("start");
+      } }, [el("span", { class: "langs__in" }, [flag(k), el("span", { text: texts(k).extra.langName.text })])]);
+    })));
+    return pane({ cls: "view--lang", open: true, kids: kids });
+  };
+  // Флаг языка: картинка 16 на 12 точек, на экране в три раза больше. Название языка написано рядом, поэтому alt пустой.
+  function flag(k) { return el("img", { class: "langs__flag", src: "flags/" + k + ".webp", alt: "", width: 48, height: 36 }); }
+  // Экраны до начала игры: в запись ничего не идет.
+  function before(next) {
+    if (ui.cleanup) ui.cleanup();
+    ui = {};
+    screen = next;
+    render();
+  }
   RENDER.start = function () {
     var s = C.start, ages = el("div", { class: "opts", role: "radiogroup", "aria-labelledby": "ageLabel" });
     C.extra.ageOptions.options.forEach(function (o) {
@@ -421,15 +471,18 @@
       hint: function () { return ui.age ? s.needConsent.text : C.extra.needAge.text; },
       miss: function () { reveal(ui.age ? agree : years); },
       go: function () {
-        if (ui.age === "under18") { if (ui.cleanup) ui.cleanup(); ui = {}; screen = "under18"; render(); return; } // ничего не записываем
+        if (ui.age === "under18") { before("under18"); return; } // ничего не записываем
         begin(ui.age);
       }
     });
     return pane({
       cls: "view--start", open: true, foot: foot,
       kids: [
-        el("p", { class: "kicker", text: s.kicker.text }), heading("h1", s.title.text), el("p", { text: s.story.text }),
-        el("p", { text: s.terms.text }), el("p", { class: "muted", text: s.termsMore.text }), years, agree
+        el("div", { class: "startbar" }, [
+          el("p", { class: "kicker", text: s.kicker.text }),
+          LANGS.length > 1 ? el("button", { type: "button", class: "lang-change", onclick: function () { before("lang"); } }, [flag(LANG), el("span", { text: C.extra.langChange.text })]) : null
+        ]),
+        heading("h1", s.title.text), el("p", { text: s.story.text }), el("p", { text: s.terms.text }), el("p", { class: "muted", text: s.termsMore.text }), years, agree
       ]
     });
   };
@@ -458,7 +511,7 @@
     var pressedAt = now(), layout = demoLayout || (isDemo || CFG.RANDOM_MAP_LAYOUT === false ? UNIS.slice() : shuffle(UNIS));
     var known = { participant_id: uuid(), study_version: STUDY_VERSION, status: "started", mode: mode, price_shown: showPrice ? 1 : 0,
       c_no_info: cNoInfo ? 1 : 0, started_at: nowIso(), age_range: age, viewport_w: window.innerWidth, map_layout: layout.join(","),
-      t_start: sec(startMs + since(pageLoadedAt)), concepts_back: 0, q_remind: 0, lang: LANG };
+      t_start: sec(startMs + since(pageLoadedAt)), concepts_back: 0, q_remind: 0, lang: LANG, source: SOURCE };
     AUDIO.setEnabled(CFG.SOUND_DEFAULT_ON !== false);
     AUDIO.begin();
     rec = emptyRecord();
@@ -992,8 +1045,9 @@
     } else {
       rec = null;
       st = null;
-      screen = "start";
+      screen = knownLang() ? "start" : "lang";
     }
+    setLang(rec ? rec.lang : knownLang());
     setupSound();
     enteredAt = mark();
     render();

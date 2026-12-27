@@ -20,10 +20,10 @@
         if (!box) { document.addEventListener("DOMContentLoaded", tell); return; }
         box.textContent = "";
         p.className = "boot";
-        p.textContent = "Игра загрузилась не полностью. Проверьте интернет и обновите страницу.";
+        p.textContent = "Игра загрузилась не полностью. Проверьте интернет и обновите страницу. / The game did not load completely. Check your internet connection and refresh the page.";
         b.type = "button";
         b.className = "btn boot__btn";
-        b.textContent = "Обновить страницу";
+        b.textContent = "Обновить страницу / Refresh the page";
         b.onclick = function () { window.location.reload(); };
         box.appendChild(p);
         box.appendChild(b);
@@ -59,9 +59,10 @@
     <span class="topbar__name" id="barName"></span>
     <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true"><span>&#9835;</span></button>
   </header>
-  <main id="screen" tabindex="-1"><p class="boot">Загрузка...</p></main>
-  <noscript><p class="noscript">Для игры нужно включить JavaScript в браузере.</p></noscript>
+  <main id="screen" tabindex="-1"><p class="boot">Загрузка... / Loading...</p></main>
+  <noscript><p class="noscript">Для игры нужно включить JavaScript в браузере. / To play, turn on JavaScript in your browser.</p></noscript>
   <script src="js/content.js"></script>
+  <script src="js/content_en.js"></script>
   <script src="js/fields.js"></script>
   <script src="js/config.js"></script>
   <script src="js/net.js"></script>
