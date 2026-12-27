@@ -53,7 +53,7 @@ window.M2_LANGS.en = {
       },
       {
         "code": "TA",
-        "name": "Transparency of assessment and selection criteria",
+        "name": "Transparency of the criteria for assessing and selecting work",
         "def": "How complete, clear, and accurate you find the information about who assesses work, by which criteria, and how the best work is selected. To make this possible, the criteria and expectations are described explicitly and in advance.",
         "example": "A cooking contest's website shows right away who judges the dishes and what lowers the score.",
         "source": "Schnackenberg & Tomlinson, 2016; Jönsson & Prins, 2019"
@@ -189,7 +189,7 @@ window.M2_LANGS.en = {
       "low": [
         {
           "h": { "text": "Who assesses the work" },
-          "p": { "text": "The final project is assessed by program instructors." }
+          "p": { "text": "The final project is assessed by a program instructor." }
         },
         {
           "h": { "text": "Criteria for the final project" },
@@ -293,7 +293,6 @@ window.M2_LANGS.en = {
     "savePending": { "text": "Saving your answers. Please do not close this page." },
     "saveError": { "text": "Your answers could not be saved. Check your internet connection and press the button again." },
     "retry": { "text": "Send again" },
-    "prototype": { "text": "This is a prototype: answers are not sent anywhere." },
     "again": { "text": "Play again" },
     "already": { "text": "You have already completed the game on this device. Thank you!" }
   },
@@ -403,8 +402,6 @@ window.M2_LANGS.en = {
     "loadRetry": { "text": "Refresh the page" },
     "noscript": { "text": "To play, turn on JavaScript in your browser." },
     "avatarLabel": { "text": "Character {n} of 6" },
-    "langName": { "text": "English" },
-    "langTitle": { "text": "Choose your language" },
     "langChange": { "text": "Language" }
   }
 };

@@ -20,6 +20,7 @@
   var ROW_FROM = 640; // с такой ширины сцены четыре стенда помещаются в один ряд
   var CARD_W = 640; // ширина карточки, как в стилях
   var NAME_W = 146; // с такой ширины таблички русские названия стендов помещаются в две строки, на более узкой их три
+  var SLIM_W = 140; // на более узкой табличке буквы стоят чуть плотнее
   var LANE = 12; // в одном ряду персонаж стоит перед стендом, на столько ниже ножек
 
   function between(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -34,7 +35,7 @@
   function nameLines(width, big) {
     var names = KEYS.map(function (key) { return UI.tie(CARDS.title(key)); }), id = [width, big, names.join("|")].join("/"), most = 0, box;
     if (measured[id] !== undefined) return measured[id];
-    box = tag("div", "stand" + (big ? " stand--big" : ""));
+    box = tag("div", "stand" + (big ? " stand--big" : width < SLIM_W - 10 ? " stand--slim" : "")); // буквы те же, что на табличке
     box.style.visibility = "hidden";
     names.forEach(function (text) {
       var n = tag("span", "stand__name", text);
@@ -56,15 +57,15 @@
     if (s.sw < NAME_W || nameLines(s.sw - 10, s.sw >= 186) > 2) { // тесно: проход, промежутки и поля чуть меньше, чтобы названия поместились
       if (s.row) s.gap = 10;
       s.aisle = s.row ? 50 : 42;
-      var most = standWidth(s, room, 8);
-      s.sw = Math.min(NAME_W, most);
+      s.sw = Math.min(NAME_W, standWidth(s, room, 8));
+      var most = Math.max(s.sw, standWidth(s, room, 16)); // шире нельзя: значок «!» на углу таблички уйдет за край окна
       while (s.sw < most && nameLines(s.sw - 10, s.sw >= 186) > 2) s.sw++;
     }
     var q = s.sw / STAND_W;
     s.big = s.sw >= 186;
     s.tab = s.big ? 32 : 25;
     s.air = s.sw >= 158 && nameLines(s.sw - 20, s.big) < 3 ? 20 : 10; // где есть место, между текстом и рамкой остается воздух
-    var lines = s.sw < NAME_W ? 3 : Math.max(2, nameLines(s.sw - s.air, s.big));
+    var lines = Math.max(s.sw < NAME_W ? 3 : 2, nameLines(s.sw - s.air, s.big));
     s.plate = s.big ? 16 + 21 * lines : 12 + 18 * lines;
     var low = s.plate > 58 ? 18 : 30; // высокая табличка - доска под ней ниже
     s.board = Math.round(low + (72 * q - low) * t);
@@ -245,7 +246,7 @@
   function placeStand(m, key) {
     var p = m.p, b = m.stands[key], at = p.stands[key], tab = b.querySelector(".stand__tab"), size = p.big ? 1.25 : 1;
     b.classList.toggle("stand--big", p.big);
-    b.classList.toggle("stand--slim", p.sw < 140);
+    b.classList.toggle("stand--slim", p.sw < SLIM_W);
     px(b, { left: at.x, top: at.y, width: p.sw, height: p.tab + p.plate + p.board });
     px(b.querySelector(".stand__plate"), { top: p.tab, height: p.plate });
     px(b.querySelector(".stand__name"), { maxWidth: p.sw - p.air });

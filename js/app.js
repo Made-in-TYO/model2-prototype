@@ -29,7 +29,7 @@
   var CARDS = window.M2_CARDS;
   var PANES = window.M2_PANES;
   var AUDIO = window.M2_AUDIO || { begin: function () {}, setEnabled: function () {}, sfx: function () {}, finish: function () {} };
-  var STUDY_VERSION = "m2-v6-2026-12-27.2";
+  var STUDY_VERSION = "m2-v6-2026-12-27.3";
   var LANG = "ru"; // язык, на котором идет игра, записывается в поле lang
   var SAVE_V = 8; // 26.12 конец игры другой, 27.12 новое поле в записи: недоигранное в старой версии не продолжаем, игра начинается сначала
   var UNIS = ["A", "B", "C"];
@@ -110,16 +110,24 @@
 
   // ---------- Язык ----------
   // Русские тексты лежат в content.js, остальные в content_en.js и так далее, какие предлагать, написано в config.js (LANGS).
-  // Участник выбирает язык на первом экране, дальше вся игра на нем: тексты C заменяются текстами этого языка. Надписи демо всегда
-  // русские, их видят только исследователи. Пока игра не начата, выбранный язык помнит эта вкладка, потом он лежит в записи (lang).
-  var RU = {}, OTHER = window.M2_LANGS || {}, tab = pickStorage("sessionStorage"), LANG_KEY = "nirma-m2v6-lang";
+  // Тексты другого языка загружаются, только когда его выбрали: остальным участникам они не нужны. Дальше вся игра на этом языке:
+  // тексты C заменяются текстами языка. Надписи демо всегда русские, их видят только исследователи. Пока игра не начата, выбранный
+  // язык помнит эта вкладка, потом он лежит в записи (lang).
+  var RU = {}, tab = pickStorage("sessionStorage"), LANG_KEY = "nirma-m2v6-lang", wantedLang = null;
   for (var part in C) RU[part] = C[part];
-  var LANGS = (CFG.LANGS || ["ru"]).filter(function (k) { return k === "ru" || OTHER[k]; });
-  function texts(k) { return k === "ru" ? RU : OTHER[k]; }
+  var NAMES = RU.extra.langs, LANGS = (CFG.LANGS || ["ru"]).filter(function (k) { return NAMES[k]; });
+  function texts(k) { return k === "ru" ? RU : (window.M2_LANGS || {})[k]; }
+  function withTexts(k, done) {
+    if (texts(k)) { done(); return; }
+    var s = document.createElement("script");
+    s.src = "js/content_" + k + ".js"; // если не загрузится, index.html сам откроет страницу заново
+    s.onload = done;
+    document.body.appendChild(s);
+  }
   function setLang(k) {
-    LANG = LANGS.indexOf(k) >= 0 ? k : LANGS[0];
-    for (var p in RU) if (p !== "demo") C[p] = texts(LANG)[p];
-    document.documentElement.lang = LANG;
+    LANG = k;
+    for (var p in RU) if (p !== "demo") C[p] = texts(k)[p];
+    document.documentElement.lang = k;
     document.title = C.start.title.text;
   }
   // Язык, который уже выбран: в демо его можно задать адресом (?lang=en), в обычной игре только на экране выбора.
@@ -429,21 +437,30 @@
   // 1. Язык и старт
   // =====================================================================
   RENDER.lang = function () {
-    var kids = LANGS.map(function (k, i) {
-      var t = texts(k).extra.langTitle.text;
-      return i ? el("p", { class: "langs__also", lang: k, text: t }) : heading("h1", t, { lang: k });
+    var also = [], kids = [heading("h1", NAMES[LANGS[0]].title, { lang: LANGS[0] })];
+    LANGS.slice(1).forEach(function (k, i) {
+      if (i) also.push(document.createTextNode("\u00a0/ ")); // строка переносится после черты
+      also.push(el("span", { lang: k, text: NAMES[k].title }));
     });
+    kids.push(el("p", { class: "langs__also" }, also));
     kids.push(el("div", { class: "langs" }, LANGS.map(function (k) {
-      return el("button", { type: "button", class: "btn", lang: k, "data-lang": k, onclick: function () {
-        try { tab.setItem(LANG_KEY, k); } catch (e) { /* хранилище переполнено */ }
-        setLang(k);
-        startMs = 0; // время на старте считается с этого момента
-        pageLoadedAt = mark();
-        before("start");
-      } }, [el("span", { class: "langs__in" }, [flag(k), el("span", { text: texts(k).extra.langName.text })])]);
+      return el("button", { type: "button", class: "btn", lang: k, "data-lang": k, onclick: function () { pickLang(k, this); } },
+        [el("span", { class: "langs__in" }, [flag(k), el("span", { text: NAMES[k].name })])]);
     })));
     return pane({ cls: "view--lang", open: true, kids: kids });
   };
+  function pickLang(k, button) {
+    try { tab.setItem(LANG_KEY, k); } catch (e) { /* хранилище переполнено */ }
+    wantedLang = k;
+    button.classList.add("btn--wait"); // видно только на медленном интернете
+    withTexts(k, function () {
+      if (wantedLang !== k || screen !== "lang") return; // пока тексты загружались, нажали другой язык
+      setLang(k);
+      startMs = 0; // время на старте считается с этого момента
+      pageLoadedAt = mark();
+      before("start");
+    });
+  }
   // Флаг языка: картинка 16 на 12 точек, на экране в три раза больше. Название языка написано рядом, поэтому alt пустой.
   function flag(k) { return el("img", { class: "langs__flag", src: "flags/" + k + ".webp", alt: "", width: 48, height: 36 }); }
   // Экраны до начала игры: в запись ничего не идет.
@@ -965,7 +982,6 @@
       kids.push(dataPanel());
       foot = actions({ cls: "pane__foot", text: C.demo.reset, go: resetAndReload });
     } else {
-      kids.push(el("p", { class: "note", text: f.prototype.text }));
       foot = actions({ cls: "pane__foot", text: f.again.text, go: resetAndReload });
     }
     return pane({ open: true, flags: true, cls: "view--final", kids: kids, foot: foot });
@@ -1047,7 +1063,11 @@
       st = null;
       screen = knownLang() ? "start" : "lang";
     }
-    setLang(rec ? rec.lang : knownLang());
+    var lang = rec ? rec.lang : knownLang();
+    if (LANGS.indexOf(lang) < 0) lang = LANGS[0];
+    withTexts(lang, function () { setLang(lang); show(); });
+  }
+  function show() {
     setupSound();
     enteredAt = mark();
     render();

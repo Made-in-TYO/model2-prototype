@@ -35,6 +35,9 @@
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+/* Тайский: в Bitter таких букв нет, заголовки берут их из обычного шрифта телефона. У букв бывают знаки сверху и снизу, строкам нужно больше места. */
+:lang(th) { --head: "Bitter", -apple-system, Roboto, "Noto Sans Thai", sans-serif; }
+:lang(th) .pane h1, :lang(th) .pane h2, :lang(th) .sheet__title { line-height: 1.4; }
 body { margin: 0; background: var(--night); color: var(--ink); font: 17px/1.45 var(--text); overflow-x: hidden; overscroll-behavior: none; touch-action: manipulation; }
 /* Рамки и значки, которые понадобятся позже, загружаем сразу: иначе в Safari первый раз они появляются с задержкой. */
 body::after { content: var(--frame-sun) var(--frame-btn) var(--frame-tab) var(--frame-tab-sun) var(--cell) var(--cell-on) var(--cell-ring) var(--cap);
@@ -44,7 +47,7 @@ p, h1, h2 { text-wrap: pretty; }
 h1, h2 { font-family: var(--head); font-weight: 700; line-height: 1.22; }
 h1 { font-size: 24px; }
 h1:focus, h2:focus { outline: none !important; }
-.boot { padding: 40vh 16px 0; text-align: center; color: #fbf3df; } /* «Загрузка...», пока не пришел код игры */
+.boot { padding: 40vh 16px 0; text-align: center; white-space: pre-line; color: #fbf3df; } /* «Загрузка...», пока не пришел код игры */
 .btn.boot__btn { width: calc(100% - 32px); max-width: 320px; margin: 20px auto; }
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 [hidden] { display: none !important; }
@@ -157,7 +160,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .stand--slim .stand__name { letter-spacing: -0.3px; }
 .stand__tab { position: absolute; z-index: 1; top: 0; display: grid; justify-items: center; align-items: start; padding-top: 3px; border: 1px solid transparent; border-image: var(--frame-tab) 12 fill / 12px stretch; }
 .stand__icon { display: block; }
-.stand__mark { position: absolute; right: -5px; width: 26px; height: 26px; border: 2px solid var(--line); border-radius: 50%; background: var(--sun); box-shadow: inset 0 0 0 2px #fff1c2;
+.stand__mark { position: absolute; right: -4px; width: 26px; height: 26px; border: 2px solid var(--line); border-radius: 50%; background: var(--sun); box-shadow: inset 0 0 0 2px #fff1c2;
   font: 700 17px/22px var(--text); text-align: center; color: var(--ink); animation: hop 1.8s ease-in-out infinite; }
 .stand--done .stand__mark { background: var(--ok); box-shadow: inset 0 0 0 2px #8fce9b; color: #fffaf0; animation: none; }
 .stand--fresh .stand__mark { animation: pop 0.26s ease-out; }
@@ -239,12 +242,22 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .kicker { font-weight: 700; font-size: 16px; line-height: 20px; letter-spacing: 0.03em; color: var(--green); }
 .kicker + h1 { margin-top: 2px; }
 /* Экран выбора языка: заголовок на каждом языке, под ним кнопки. И кнопка «Язык» на старте, в одной строке с надписью над заголовком. */
-.langs { display: grid; gap: 10px; margin: 16px 0 8px; }
+.langs { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 16px 0 8px; }
 .langs .btn { display: flex; align-items: center; justify-content: center; padding: 5px 12px; filter: none; }
 /* Флаг и название стоят столбцами одной ширины, поэтому на всех кнопках они ровно друг под другом. Рамка флага из точек, как у кнопок. */
 .langs__in { display: grid; grid-template-columns: 48px 92px; align-items: center; gap: 18px; text-align: left; }
 .langs__flag { display: block; width: 48px; height: 36px; image-rendering: pixelated; box-shadow: 0 -3px #1d1410, 0 3px #1d1410, -3px 0 #1d1410, 3px 0 #1d1410; }
-.pane__scroll .langs__also { margin-top: 4px; font: 700 20px/26px var(--head); color: var(--muted); }
+@media (min-width: 600px) { .langs { grid-template-columns: 1fr 1fr; } } /* места много - кнопки в два столбца */
+@media (max-height: 640px) and (max-width: 599px), (max-height: 420px) { /* низкое окно - все языки должны быть видны без прокрутки */
+  .langs { gap: 8px; margin: 10px 0 2px; }
+  .langs .btn { min-height: 52px; padding: 0 12px; }
+  .langs__in { grid-template-columns: 32px 92px; gap: 16px; }
+  .langs__flag { width: 32px; height: 24px; box-shadow: 0 -2px #1d1410, 0 2px #1d1410, -2px 0 #1d1410, 2px 0 #1d1410; }
+}
+.pane__scroll .langs__also { margin-top: 4px; font: 700 18px/26px var(--head); color: var(--muted); }
+.langs__also { text-wrap: balance; }
+.langs__also span { white-space: nowrap; }
+.btn--wait { opacity: 0.6; transition: opacity 0.2s 0.3s; }
 .startbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
 .startbar + h1 { margin-top: 4px; }
 .lang-change { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; min-width: 48px; min-height: 48px; margin: -8px 0; padding: 0; border: 0; background: none; color: var(--green); font: 600 16px/20px var(--text); cursor: pointer; }
