@@ -19,22 +19,32 @@
   var QUIET_MS = 350; // защита от двойного нажатия: сразу после открытия и закрытия карточки нажатия не считаются
   var ROW_FROM = 640; // с такой ширины сцены четыре стенда помещаются в один ряд
   var CARD_W = 640; // ширина карточки, как в стилях
+  var NAME_W = 146; // с такой ширины таблички длинные названия стендов помещаются в две строки, на более узкой их три
   var LANE = 12; // в одном ряду персонаж стоит перед стендом, на столько ниже ножек
 
   function between(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   // ---------- План сцены ----------
   // Размеры стенда. t от 0 до 1: 0 - низкая доска для маленького окна, 1 - доска во весь рост.
+  function standWidth(s, room, sides) {
+    return Math.floor(s.row ? Math.min(212, (room - sides - 2 * s.gap - s.aisle) / 4) : Math.min(214, (room - sides - s.aisle) / 2));
+  }
   function sizes(room, t) {
     var s = { row: room >= ROW_FROM };
     s.gap = s.row ? between(room * 0.02, 10, 22) : 0;
     s.aisle = Math.round(s.row ? between(room * 0.085, 56, 84) : between(room * 0.14, 46, 74));
-    s.sw = Math.floor(s.row ? Math.min(212, (room - 16 - 2 * s.gap - s.aisle) / 4) : Math.min(214, (room - 16 - s.aisle) / 2));
+    s.sw = standWidth(s, room, 16);
+    if (s.sw < NAME_W) { // тесно: проход, промежутки и поля чуть меньше, чтобы названия поместились
+      if (s.row) s.gap = 10;
+      s.aisle = s.row ? 50 : 42;
+      s.sw = Math.min(NAME_W, standWidth(s, room, 8));
+    }
     var q = s.sw / STAND_W;
     s.big = s.sw >= 186;
     s.tab = s.big ? 32 : 25;
-    s.plate = s.big ? 58 : 48;
-    s.board = Math.round(30 + (72 * q - 30) * t);
+    s.plate = s.big ? 58 : s.sw >= NAME_W ? 48 : 66;
+    var low = s.plate > 58 ? 18 : 30; // высокая табличка - доска под ней ниже
+    s.board = Math.round(low + (72 * q - low) * t);
     s.legs = Math.round(12 + (26 * q - 12) * t);
     s.sh = s.tab + s.plate + s.board + s.legs;
     s.pitch = s.sh - s.legs + 8; // между нажимаемыми частями соседних рядов 8 px
@@ -187,13 +197,13 @@
   }
 
   // ---------- Разметка ----------
-  // Стенд - одна кнопка: значок на язычке, табличка с подписью, справа внизу «!» или галочка. Доска нарисована на холсте под ней.
+  // Стенд - одна кнопка: значок на язычке, табличка с подписью, справа вверху «!» или галочка. Доска нарисована на холсте под ней.
   function standButton(m, key) {
     var o = m.o, b = tag("button", "stand"), plate = tag("span", "stand__plate"), mark = tag("span", "stand__mark"), name = tag("span", "stand__name");
     b.type = "button";
     b.setAttribute("data-card", key);
     mark.setAttribute("aria-hidden", "true");
-    name.textContent = CARDS.title(key); // без склейки: на узком стенде «ИИ на» и «программе» стоят в двух строках
+    name.textContent = UI.tie(CARDS.title(key)); // «в программе» не разрывается
     plate.appendChild(name);
     b.appendChild(tag("span", "stand__tab"));
     b.appendChild(plate);
@@ -215,8 +225,9 @@
     b.classList.toggle("stand--slim", p.sw < 140);
     px(b, { left: at.x, top: at.y, width: p.sw, height: p.tab + p.plate + p.board });
     px(b.querySelector(".stand__plate"), { top: p.tab, height: p.plate });
+    px(b.querySelector(".stand__name"), { maxWidth: p.sw - (p.sw >= 158 ? 20 : 10) }); // где есть место, между текстом и рамкой остается воздух
     px(tab, { left: Math.round((p.sw - (SPR.ICON_W * size + 24)) / 2), width: SPR.ICON_W * size + 24, height: p.tab + 5 });
-    px(b.querySelector(".stand__mark"), { top: p.tab + p.plate - 16 });
+    px(b.querySelector(".stand__mark"), { top: p.tab - 23 }); // над правым углом таблички, чтобы не закрывать название
     if (tab.getAttribute("data-size") !== String(size)) {
       tab.textContent = "";
       tab.appendChild(SPR.iconPic(key, size, "stand__icon"));

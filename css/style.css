@@ -152,15 +152,16 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .uni-sign { position: absolute; font-family: var(--text); font-weight: 700; text-align: center; color: #fff0cf; pointer-events: none; }
 .stand { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink); }
 .stand__plate { position: absolute; left: 0; right: 0; display: grid; place-items: center; border: 5px solid transparent; border-image: var(--frame-paper) 12 fill / 12px stretch; filter: drop-shadow(0 2px 0 rgba(42, 26, 30, 0.45)); }
-.stand__name { max-width: 7.2em; font-size: 16px; line-height: 18px; font-weight: 500; text-align: center; text-wrap: balance; }
+.stand__name { max-width: 100%; font-size: 16px; line-height: 18px; font-weight: 500; text-align: center; text-wrap: balance; }
 .stand--big .stand__name { font-size: 18px; line-height: 21px; }
+.stand--slim .stand__name { letter-spacing: -0.3px; }
 .stand__tab { position: absolute; z-index: 1; top: 0; display: grid; justify-items: center; align-items: start; padding-top: 3px; border: 1px solid transparent; border-image: var(--frame-tab) 12 fill / 12px stretch; }
 .stand__icon { display: block; }
 .stand__mark { position: absolute; right: -5px; width: 26px; height: 26px; border: 2px solid var(--line); border-radius: 50%; background: var(--sun); box-shadow: inset 0 0 0 2px #fff1c2;
   font: 700 17px/22px var(--text); text-align: center; color: var(--ink); animation: hop 1.8s ease-in-out infinite; }
 .stand--done .stand__mark { background: var(--ok); box-shadow: inset 0 0 0 2px #8fce9b; color: #fffaf0; animation: none; }
 .stand--fresh .stand__mark { animation: pop 0.26s ease-out; }
-.stand--slim .stand__mark { right: -7px; width: 22px; height: 22px; margin-top: 5px; font-size: 16px; line-height: 18px; }
+.stand--slim .stand__mark { right: -3px; width: 22px; height: 22px; margin-top: 3px; font-size: 16px; line-height: 18px; }
 .stand--target .stand__plate { border-image-source: var(--frame-sun); }
 .keys .stand:focus-visible .stand__plate { border-image-source: var(--frame-sun); }
 .stand--target .stand__tab { border-image-source: var(--frame-tab-sun); }
@@ -192,7 +193,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .sheet__head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .sheet__icon { flex: none; }
 .sheet__uni { font-weight: 700; font-size: 16px; line-height: 20px; color: var(--green); }
-.sheet__title { font-size: 24px; line-height: 29px; }
+.sheet__title { font-size: 24px; line-height: 29px; text-wrap: balance; }
 .sheet__body h3 { margin: 12px 0 2px; font-size: 17px; line-height: 23px; }
 .sheet__body ul, .sheet__body ol { margin: 4px 0; padding: 0 0 0 22px; }
 .sheet__body li { margin: 3px 0; padding-left: 2px; }
@@ -275,8 +276,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .choice__card { display: flex; align-items: center; gap: 16px; min-height: 82px; padding: 0 12px; text-align: left; }
 .choice__text { display: flex; flex-direction: column; }
 .choice__name { font: 700 21px/26px var(--head); white-space: nowrap; }
-.choice__mark { font-size: 16px; line-height: 21px; color: var(--muted); font-weight: 600; }
-.choice__card[aria-checked="true"] .choice__mark { color: var(--ink); }
 
 .instr { font: 600 17px/1.4 var(--text); }
 .item { margin-top: 10px; padding: 14px 0 6px; border-top: 2px solid var(--cream-2); }
@@ -323,7 +322,6 @@ a.btn { display: grid; place-items: center; text-decoration: none; }
   .choice { grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .choice__card { flex-direction: column; justify-content: center; gap: 8px; min-height: 150px; padding: 6px 0; text-align: center; }
   .choice__text { align-items: center; }
-  .choice--final .choice__card { justify-content: flex-start; padding-top: 14px; } /* здания и названия на одной высоте, метка под названием */
   .choice__name { font-size: 20px; }
 }
 /* Телефон боком: высоты мало, поэтому подсказка и примечание стоят слева от кнопки, а не над ней. */
@@ -337,11 +335,10 @@ a.btn { display: grid; place-items: center; text-decoration: none; }
   .hint:not([hidden]) ~ .foot-note { display: none; }
   /* Выбор: три университета в ряд, здание слева от названия - так все три видны сразу */
   .choice { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-  .choice__card, .choice--final .choice__card { flex-direction: row; justify-content: center; align-items: center; gap: 6px; min-height: 0; padding: 4px 0; text-align: left; }
+  .choice__card { flex-direction: row; justify-content: center; align-items: center; gap: 6px; min-height: 0; padding: 4px 0; text-align: left; }
   .choice__pic { width: 46px !important; height: auto !important; }
   .choice__text { align-items: flex-start; width: 108px; }
   .choice__name { font-size: 18px; line-height: 24px; }
-  .choice__mark { line-height: 19px; }
 }
 @media (orientation: landscape) and (max-width: 640px) { .choice__card { gap: 4px !important; } .choice__pic { width: 42px !important; } }
 /* Узкие телефоны: поля меньше, чтобы 7 кнопок шкалы были не уже 40 px с промежутком 8 px. */

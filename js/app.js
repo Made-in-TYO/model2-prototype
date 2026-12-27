@@ -2,12 +2,11 @@
   Игра модели 2, версия v6: игра-бродилка (правила эксперимента от 21.12, инструкция v6 от 24.12).
   Путь: старт -> выбор персонажа -> шесть понятий -> карта кампуса и три университета (персонаж сам идет к зданию
   по нажатию, внутри сам подходит к четырем стендам с карточками, после каждого университета проверка фактов
-  и возврат на карту) -> первый выбор -> анкета о выбранном университете -> намерение по каждому университету ->
-  окончательный выбор -> финал.
+  и возврат на карту) -> выбор (один) -> анкета и намерение о выбранном университете -> финал.
   Группы 1-4 различаются только одной карточкой University B.
   Режимы: реальный (есть адрес сервера в config.js), прототип (адреса нет) и демо (только по ссылке ?demo=1&group=N).
   Номер группы участник не видит нигде; в демо он есть только в верхней полосе.
-  Данные и порядок экранов - как в v5, что изменено 25.12, написано в README. Вид: карта - map.js, университет - uni.js,
+  Данные и порядок экранов - как в v5, что изменено 25.12 и 26.12, написано в README. Вид: карта - map.js, университет - uni.js,
   экраны с текстом - panes.js, картинки - scene.js и sprites.js, музыка и звуки - audio.js.
   Все вызовы, которые могут упасть в старом браузере (focus и scrollIntoView с параметрами, хранилище, crypto,
   matchMedia), стоят внутри try/catch.
@@ -30,15 +29,15 @@
   var CARDS = window.M2_CARDS;
   var PANES = window.M2_PANES;
   var AUDIO = window.M2_AUDIO || { begin: function () {}, setEnabled: function () {}, sfx: function () {}, finish: function () {} };
-  var STUDY_VERSION = "m2-v6-2026-12-25";
-  var SAVE_V = 6;
+  var STUDY_VERSION = "m2-v6-2026-12-27";
+  var LANG = "ru"; // язык текстов, записывается в поле lang
+  var SAVE_V = 7; // 26.12 конец игры другой: недоигранное в старой версии не продолжаем, игра начинается сначала
   var UNIS = ["A", "B", "C"];
   var CHECK_PARAMS = ["TR", "PVR", "TA"]; // порядок вопросов проверки
   var SURVEY = ["PVR", "TR", "TA", "PR", "PIC"]; // порядок экранов анкеты, как в PDF
   var HIGH_IN_B = { 1: null, 2: "PVR", 3: "TR", 4: "TA" }; // какой параметр высокий у University B в каждой группе
   var TAP_MS = 350; // после смены экрана нажатия не принимаются: второе нажатие подряд не должно попасть в новый экран
   var ANSWER_MS = 600; // столько после ответа не принимаются нажатия на другие ответы (см. answered)
-  var WAIT_HINT_MS = 6000; // сервер долго не отвечает: просим подождать
   var HINT_MS = 2600; // подсказка над кнопкой на карте и в университете исчезает сама
 
   // ---------- Режим ----------
@@ -224,7 +223,7 @@
   var renderedAt = 0; // по таймеру браузера, как и answer.at
   var answer = { at: 0, box: null, area: null }; // последний ответ: когда, на чем он стоит и где нельзя нажать сразу после него
   var paused = false; // персонаж идет к стенду: это время никуда не записывается, кроме t_total
-  var screen = null; // start, under18, avatar, concepts, map, walk, uni, check, choice1, survey, intent, choice2, final, already
+  var screen = null; // start, under18, avatar, concepts, map, walk, uni, check, choice, survey, intent, final, already
   var ui = {}; // временное состояние экрана, не сохраняется
 
   function emptyRecord() {
@@ -250,10 +249,9 @@
     if (s === "map") return st.visited.length < 3 ? "t_map_" + (st.visited.length + 1) : null;
     if (s === "uni") return "t_" + st.cur + "_cards";
     if (s === "check") return "t_" + st.cur + "_check";
-    if (s === "choice1") return "t_choice_first";
+    if (s === "choice") return "t_choice";
     if (s === "survey") return "t_q_" + SURVEY[st.sq];
-    if (s === "intent") return "t_int_" + st.intOrder[st.iq];
-    if (s === "choice2") return "t_choice_final";
+    if (s === "intent") return "t_int";
     return null;
   }
   function addTime() {
@@ -423,9 +421,8 @@
       hint: function () { return ui.age ? s.needConsent.text : C.extra.needAge.text; },
       miss: function () { reveal(ui.age ? agree : years); },
       go: function () {
-        if (ui.busy) return;
         if (ui.age === "under18") { if (ui.cleanup) ui.cleanup(); ui = {}; screen = "under18"; render(); return; } // ничего не записываем
-        begin(ui.age, foot);
+        begin(ui.age);
       }
     });
     return pane({
@@ -454,74 +451,59 @@
     return b;
   }
 
-  // Код запроса группы. Если ответ сервера потерялся, повторное «Начать» уходит с тем же кодом,
-  // и сервер отдает ту же группу, а не занимает еще одно место в четверке. В таблицу код не идет.
-  function enrollKey() {
-    var name = KEY + "-start", k = null;
-    try { k = store.getItem(name); } catch (e) { /* нет хранилища */ }
-    if (!k) {
-      k = uuid();
-      try { store.setItem(name, k); } catch (e) { /* нет хранилища */ }
-    }
-    return k;
-  }
-
-  // «Начать»: AudioContext создается здесь, по нажатию. В реальном режиме сначала группа с сервера.
-  function begin(age, foot) {
+  // «Начать»: AudioContext создается здесь, по нажатию. Сервер на старте не ждем: игра открывается сразу, а группу
+  // в реальном режиме сервер присылает, пока участник читает понятия (askGroup).
+  function begin(age) {
     if (foreign()) { reload(); return; } // игру уже начали или прошли в другой вкладке: продолжаем там же
-    var pressedAt = now();
+    var pressedAt = now(), layout = demoLayout || (isDemo || CFG.RANDOM_MAP_LAYOUT === false ? UNIS.slice() : shuffle(UNIS));
+    var known = { participant_id: uuid(), study_version: STUDY_VERSION, status: "started", mode: mode, price_shown: showPrice ? 1 : 0,
+      c_no_info: cNoInfo ? 1 : 0, started_at: nowIso(), age_range: age, viewport_w: window.innerWidth, map_layout: layout.join(","),
+      t_start: sec(startMs + since(pageLoadedAt)), concepts_back: 0, q_remind: 0, lang: LANG };
     AUDIO.setEnabled(CFG.SOUND_DEFAULT_ON !== false);
-    AUDIO.begin(mode === "real"); // пока ждем сервер, музыки нет: кнопка ♫ появится только в игре
-    var layout = demoLayout || (isDemo || CFG.RANDOM_MAP_LAYOUT === false ? UNIS.slice() : shuffle(UNIS));
-    var base = { study_version: STUDY_VERSION, mode: mode, price_shown: showPrice ? 1 : 0, c_no_info: cNoInfo ? 1 : 0,
-      age_range: age, viewport_w: window.innerWidth, map_layout: layout.join(","), t_start: sec(startMs + since(pageLoadedAt)) };
-    if (mode !== "real") {
-      var g = isDemo ? demoGroup : randomInt(4) + 1;
-      createRecord(base, uuid(), g, isDemo ? "demo_param" : "browser_random", layout, nowIso(), pressedAt);
-      return;
-    }
-    ui.busy = true;
-    lock(true);
-    foot.say("");
-    foot.button.textContent = C.extra.loading.text;
-    foot.button.setAttribute("aria-busy", "true");
-    var slow = setTimeout(function () { foot.say(C.extra.startWait.text); }, WAIT_HINT_MS);
-    // Пока ждем сервер, возраст и согласие не меняются: на сервер уже ушли те, с которыми нажали «Начать».
-    function lock(on) { Array.prototype.forEach.call(root.querySelectorAll(".opt, #consent"), function (n) { n.disabled = on; }); }
-    function fail() {
-      clearTimeout(slow);
-      ui.busy = false;
-      lock(false);
-      foot.button.textContent = C.start.button.text;
-      foot.button.removeAttribute("aria-busy");
-      foot.say(C.extra.startError.text);
-    }
-    base.started_at = nowIso();
-    if (!NET) { fail(); return; }
-    NET.enroll(apiUrl, base, enrollKey()).then(function (res) {
-      var g = Number(res.group);
-      if (!(g >= 1 && g <= 4) || typeof res.participant_id !== "string" || !res.participant_id) { fail(); return; }
-      clearTimeout(slow);
-      createRecord(base, res.participant_id, g, "server_block4", layout, base.started_at, pressedAt);
-    }, fail);
-  }
-
-  function createRecord(base, id, group, method, layout, startedAt, pressedAt) {
     AUDIO.begin();
     rec = emptyRecord();
-    for (var k in base) if (Object.prototype.hasOwnProperty.call(rec, k)) rec[k] = base[k];
-    rec.participant_id = id;
-    rec.status = "started";
-    rec.assignment_method = method;
-    rec.group = group;
-    rec.levels_B = levelsB();
-    rec.started_at = startedAt;
-    ["concepts_back", "q_remind", "int_remind_A", "int_remind_B", "int_remind_C"].forEach(function (f) { rec[f] = 0; });
+    for (var k in known) rec[k] = known[k];
     st = { screen: "avatar", page: 0, layout: layout, visited: [], checked: [], opened: {}, cur: null, opt: {}, ans: {},
-      sq: 0, iq: 0, intOrder: null, ms: {}, startedMs: pressedAt, sent: false,
+      sq: 0, ms: {}, startedMs: pressedAt, told: false, row: null, sent: false,
       avatar: 0, sound: CFG.SOUND_DEFAULT_ON !== false, pos: "F", justDone: null, at: null, card: null };
+    if (mode !== "real") setGroup(isDemo ? demoGroup : randomInt(4) + 1, isDemo ? "demo_param" : "browser_random");
     screen = null; // время на старте уже записано в t_start
     go("avatar");
+    askGroup();
+  }
+
+  // ---------- Группа ----------
+  function setGroup(g, method) {
+    rec.group = g;
+    rec.assignment_method = method;
+    rec.levels_B = levelsB();
+  }
+
+  // Реальный режим. Сервер выдает группы по одному, и если вся аудитория начала сразу, до последних очередь доходит через
+  // несколько минут. Участник этого не ждет: игра просит группу в фоне и повторяет запрос, пока не получит ответ.
+  // Группа нужна только у University B. Не пришла к этому времени - ее случайно выбирает браузер (startVisit), и сервер
+  // узнает ее со следующим запросом. st.told - сервер знает участника и его группу.
+  // Паузы между запросами растут до 30 секунд, а когда группа уже есть, спешить некуда, пауза 2 минуты: чем меньше лишних
+  // запросов, тем быстрее сохраняются ответы тех, кто уже закончил.
+  var asking = false, askPause = 1000;
+  function askGroup() {
+    if (mode !== "real" || asking || !rec || rec.status !== "started" || st.told) return;
+    function later() {
+      asking = false;
+      askPause = rec.group === null ? Math.min(askPause * 1.6, 30000) : 120000;
+      setTimeout(askGroup, askPause * (0.7 + Math.random() * 0.6));
+    }
+    asking = true;
+    NET.enroll(apiUrl, rec.participant_id, rec).then(function (res) {
+      var g = Number(res.group);
+      if (rec.status === "started" && g >= 1 && g <= 4) {
+        if (rec.group === null) setGroup(g, "server_block4");
+        st.told = rec.group === g; // нет - ответ опоздал, у участника уже другая группа: сообщим ее серверу
+        st.row = st.told ? res.row : null; // номер строки в таблице: с ним ответы в конце запишутся без очереди
+        save();
+      }
+      later();
+    }, later);
   }
 
   // =====================================================================
@@ -604,7 +586,7 @@
     var s = C.map, n = st.checked.length, all = n === 3, scr;
     // На карте каждое посещенное здание уже пройдено. Если вдруг нет, оно снова открыто: тупика быть не должно.
     if (st.visited.length !== n) { st.visited = st.checked.slice(); rec.visit_order = st.visited.join(","); }
-    var dock = actions({ cls: "dock", text: s.toChoice.text, ready: function () { return all; }, go: function () { go("choice1"); }, miss: function () { scr.flash(); } });
+    var dock = actions({ cls: "dock", text: s.toChoice.text, ready: function () { return all; }, go: function () { go("choice"); }, miss: function () { scr.flash(); } });
     scr = window.M2_MAP.screen({
       layout: st.layout, visited: st.visited, pos: st.pos, avatar: st.avatar, justDone: st.justDone, reduced: UI.reduced(), dock: dock,
       labels: { name: uniName, visited: s.visited.text, aria: function (u, done) { return uniName(u) + (done ? ", " + s.visited.text : ""); } },
@@ -633,6 +615,7 @@
     st.card = null;
     st.justDone = null;
     st.screen = "uni";
+    if (u === "B" && rec.group === null) setGroup(randomInt(4) + 1, "browser_random"); // сервер не успел (askGroup)
     rec.visit_order = st.visited.join(",");
     save();
   }
@@ -777,17 +760,14 @@
   };
 
   // =====================================================================
-  // 7 и 10. Первый и окончательный выбор: три одинаковые карточки в порядке A, B, C
+  // 7. Выбор, один раз: три одинаковые карточки в порядке A, B, C. Дальше анкета и намерение только про выбранный университет
   // =====================================================================
-  function renderChoice(final) {
-    var s = C.choice, box = el("div", { class: "choice" + (final ? " choice--final" : ""), role: "radiogroup", "aria-labelledby": "choiceTitle" });
+  RENDER.choice = function () {
+    var s = C.choice, box = el("div", { class: "choice", role: "radiogroup", "aria-labelledby": "choiceTitle" });
     UNIS.forEach(function (u) {
       var b = el("button", { type: "button", class: "choice__card", role: "radio", "aria-checked": "false", "data-choice": u }, [
         window.M2_SCENE.housePic(62, "choice__pic"),
-        el("span", { class: "choice__text" }, [
-          el("span", { class: "choice__name", text: uniName(u) }),
-          final && rec.choice_first === u ? el("span", { class: "choice__mark", text: s.firstMark.text }) : null
-        ])
+        el("span", { class: "choice__text" }, [el("span", { class: "choice__name", text: uniName(u) })])
       ]);
       b.addEventListener("click", function () {
         Array.prototype.forEach.call(box.children, function (x) { x.setAttribute("aria-checked", "false"); });
@@ -799,25 +779,21 @@
       box.appendChild(b);
     });
     var foot = actions({
-      cls: "pane__foot", text: final ? s.buttonFinal.text : s.button.text, hint: s.needChoice.text, note: (final ? s.noteFinal : s.note).text,
-      ready: function () { return !!ui.pick; }, miss: function () { reveal(box); },
-      go: function () { if (final) finish(ui.pick); else chooseFirst(ui.pick); }
+      cls: "pane__foot", text: s.button.text, hint: s.needChoice.text, note: s.note.text,
+      ready: function () { return !!ui.pick; }, miss: function () { reveal(box); }, go: function () { choose(ui.pick); }
     });
     return pane({
       cls: "view--choice", foot: foot,
-      kids: [el("p", { class: "kicker", text: (final ? s.kickerFinal : s.kicker).text }), heading("h1", s.title.text, { id: "choiceTitle" }), box]
+      kids: [el("p", { class: "kicker", text: s.kicker.text }), heading("h1", s.title.text, { id: "choiceTitle" }), box]
     });
-  }
-  RENDER.choice1 = function () { return renderChoice(false); };
-  RENDER.choice2 = function () { return renderChoice(true); };
+  };
 
-  function chooseFirst(u) {
-    go("survey", function () { rec.choice_first = u; rec.q_target = u; st.sq = 0; });
+  function choose(u) {
+    go("survey", function () { rec.choice = u; rec.choice_B = u === "B" ? 1 : 0; st.sq = 0; });
   }
-  function finish(u) {
-    addTime(); // время на экране окончательного выбора
-    rec.choice_final = u;
-    rec.choice_changed = u === rec.choice_first ? 0 : 1;
+  // Ответы на последнем экране даны: запись полная.
+  function finish() {
+    addTime(); // время на экране намерения
     var screens = Object.keys(st.ms).reduce(function (sum, k) { return sum + st.ms[k]; }, 0);
     rec.t_total = sec(Math.max(now() - st.startedMs, screens)); // если часы перевели назад, то хотя бы время на экранах
     rec.completed_at = nowIso();
@@ -827,7 +803,7 @@
   }
 
   // =====================================================================
-  // 8 и 9. Анкета и намерение: шкала 1-7
+  // 8 и 9. Анкета (5 экранов) и намерение (шестой): шкала 1-7, все про выбранный университет
   // =====================================================================
   function itemsOf(code) { return C.items.filter(function (b) { return b.code === code; })[0].items; }
   // Тексты пунктов взяты из PDF с University A; в игре подставляется нужный университет.
@@ -896,26 +872,26 @@
   }
 
   RENDER.survey = function () {
-    var s = C.survey, u = rec.q_target, labels = s.scale.text;
+    var s = C.survey, u = rec.choice, labels = s.scale.text;
     return scaleScreen({
       texts: s, uni: u, labels: labels, page: fmt(s.page.text, { n: String(st.sq + 1) }), instruction: fmt(s.instruction.text, { U: u }),
       items: itemsOf(SURVEY[st.sq]).map(function (it) { return { field: it.code, text: forUni(it.text, u), ends: [labels[0], labels[6]] }; }),
       onRemind: function () { rec.q_remind += 1; save(); },
       onNext: function () {
         if (st.sq < SURVEY.length - 1) { go("survey", function () { st.sq += 1; }); return; }
-        go("intent", function () { st.iq = 0; st.intOrder = st.visited.slice(); rec.int_order = st.intOrder.join(","); });
+        go("intent");
       },
       onBack: st.sq > 0 ? function () { go("survey", function () { st.sq -= 1; }); } : null
     });
   };
   RENDER.intent = function () {
-    var s = C.intent, u = st.intOrder[st.iq];
+    var s = C.intent, u = rec.choice;
     return scaleScreen({
-      texts: s, uni: u, labels: null, page: fmt(s.page.text, { n: String(st.iq + 1) }), instruction: fmt(s.instruction.text, { U: u }),
-      items: itemsOf("INT").map(function (it) { return { field: "INT_" + u + it.code.slice(3), text: null, ends: [it.left, it.right] }; }),
-      onRemind: function () { rec["int_remind_" + u] += 1; save(); },
-      onNext: function () { if (st.iq < 2) go("intent", function () { st.iq += 1; }); else go("choice2"); },
-      onBack: st.iq > 0 ? function () { go("intent", function () { st.iq -= 1; }); } : null
+      texts: s, uni: u, labels: null, page: fmt(C.survey.page.text, { n: String(SURVEY.length + 1) }), instruction: fmt(s.instruction.text, { U: u }),
+      items: itemsOf("INT").map(function (it) { return { field: it.code, text: null, ends: [it.left, it.right] }; }),
+      onRemind: function () { rec.q_remind += 1; save(); },
+      onNext: finish,
+      onBack: function () { go("survey"); }
     });
   };
 
@@ -965,7 +941,7 @@
       seen = shows;
       show(f.savePending.text, null);
       if (!NET) { fail(); return; }
-      NET.record(apiUrl, rec.participant_id, rec).then(function () { st.sent = true; save(); done(); }, fail);
+      NET.record(apiUrl, rec.participant_id, rec, st.row).then(function () { st.sent = true; save(); done(); }, fail);
     }
     function fail() {
       // Пока отправляли, телефон гас: попытка сорвалась уже после возвращения, интернет есть. Пробуем еще раз сами.
@@ -1021,6 +997,7 @@
     setupSound();
     enteredAt = mark();
     render();
+    askGroup(); // страницу перезагрузили раньше, чем сервер выдал группу
     // Шрифт заголовков догрузился - размеры плашек могли измениться.
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { try { window.dispatchEvent(new Event("resize")); } catch (e) { /* старый браузер */ } });
   }

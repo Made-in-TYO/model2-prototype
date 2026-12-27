@@ -1,7 +1,7 @@
 /*
   Связь с сервером (Google Apps Script). Как в игре модели 5: POST с типом text/plain, чтобы браузер
   не делал предварительный запрос CORS; сервер отвечает JSON { ok: true, ... } или { ok: false, error }.
-  Два действия: enroll (получить группу при нажатии «Начать») и record (отправить запись в конце).
+  Два действия: enroll (сообщить, что участник начал, и получить группу, в фоне после «Начать») и record (отправить запись в конце).
   Если адрес сервера не задан (прототип и демо), этот файл ничего не делает: игра его не вызывает.
 */
 window.M2_NET = (function () {
@@ -48,10 +48,9 @@ window.M2_NET = (function () {
     });
   }
 
-  // Группы сервер выдает по одному, а Google принимает не больше 30 запросов сразу. Если вся аудитория нажала «Начать»
-  // одновременно, часть запросов не проходит, поэтому игра повторяет запрос сама, с растущими паузами, RETRY_SEC секунд (config.js),
-  // и только потом показывает ошибку. Если телефон знает, что интернета нет, ошибка видна сразу.
-  // Повтор безопасен: enroll с тем же кодом и record с тем же участником новых строк не создают.
+  // Отправка с повторами. В таблицу сервер пишет по одному, а Google принимает не больше 30 запросов сразу, поэтому часть запросов
+  // может не пройти. Игра повторяет запрос сама, с растущими паузами, RETRY_SEC секунд (config.js), и только потом показывает ошибку.
+  // Если телефон знает, что интернета нет, ошибка видна сразу. Повтор безопасен: вторая строка не появляется.
   var WAIT_MS = 30000;
   function again(send) {
     var t0 = Date.now(), pause = 1000, limit = 1000 * (Number((window.M2_CONFIG || {}).RETRY_SEC) || 0);
@@ -67,14 +66,15 @@ window.M2_NET = (function () {
   }
 
   return {
-    // Получить группу и код участника. record - то, что известно на старте (возраст, ширина окна и т. п.).
-    // requestId одинаковый при повторном нажатии: сервер отдаст ту же группу, если первый ответ потерялся.
-    enroll: function (url, record, requestId) {
-      return again(function () { return call(url, { action: "enroll", request_id: requestId, record: record }, WAIT_MS); });
+    // Получить группу. participantId - код участника, его придумал браузер; record - то, что уже известно (возраст, ширина окна
+    // и группа, если браузеру пришлось выбрать ее самому). Одна попытка: когда спросить снова, решает игра (app.js, askGroup).
+    enroll: function (url, participantId, record) {
+      return call(url, { action: "enroll", participant_id: participantId, record: record }, WAIT_MS);
     },
-    // Отправить запись целиком. Повторная отправка той же записи новой строки не создает и готовую не меняет.
-    record: function (url, participantId, record) {
-      return again(function (first) { return call(url, { action: "record", participant_id: participantId, record: record }, WAIT_MS, first); });
+    // Отправить запись целиком. row - номер строки участника из ответа на enroll (null, если его нет).
+    // Повторная отправка той же записи новой строки не создает и готовую не меняет.
+    record: function (url, participantId, record, row) {
+      return again(function (first) { return call(url, { action: "record", participant_id: participantId, row: row, record: record }, WAIT_MS, first); });
     }
   };
 })();

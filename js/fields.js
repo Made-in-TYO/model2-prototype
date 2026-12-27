@@ -1,6 +1,6 @@
 /*
-  Словарь данных игры модели 2, версия v6 (поля те же, что в v4 и v5): все поля одной записи участника (одна строка Google-таблицы).
-  Порядок полей = порядок столбцов (инструкция 02_scenariy.md, п. 8). Всего 112 полей.
+  Словарь данных игры модели 2, версия v6 (26.12 сокращен конец игры, поэтому полей меньше, чем в v5): все поля одной записи участника (одна строка Google-таблицы).
+  Порядок полей = порядок столбцов (инструкция 02_scenariy.md, п. 8). Всего 94 поля.
   Типы: str, int, bool01 (0 или 1), datetime (ISO 8601, UTC), sec (секунды с одной цифрой после запятой).
   Время (sec) - сколько экран был виден. Если участник ушел в другое приложение или телефон погас, это время в поля экранов
   не входит, оно есть только в t_total. Ходьба персонажа тоже только в t_total.
@@ -8,19 +8,20 @@
   Тот же список полей стоит в server/Code.gs (FIELDS), тест tests/check_server.js сверяет их.
 */
 window.M2_FIELDS = [
-    { name: "participant_id", type: "str", desc: "Случайный код участника (crypto.randomUUID; в реальном режиме выдает сервер), не связан с личностью" },
+    { name: "participant_id", type: "str", desc: "Случайный код участника (crypto.randomUUID), не связан с личностью" },
     { name: "study_version", type: "str", desc: "Версия игры: m2-v6- и дата сборки" },
-    { name: "status", type: "str", desc: "started = начал, completed = дошел до окончательного выбора" },
+    { name: "status", type: "str", desc: "started = начал, completed = ответил на все вопросы" },
     { name: "mode", type: "str", desc: "real = реальный запуск (есть сервер), prototype = прототип без сервера, demo = демо для исследователей" },
-    { name: "assignment_method", type: "str", desc: "server_block4 = группа с сервера блоками по 4, browser_random = случайно в браузере, demo_param = из демо-ссылки" },
+    { name: "assignment_method", type: "str", desc: "server_block4 = сервер, блоками по 4, browser_random = случайно в браузере (прототип или сервер не успел), demo_param = демо-ссылка" },
     { name: "group", type: "int", desc: "1-4: какой параметр University B на высоком уровне (1 - ни один, 2 - PVR, 3 - TR, 4 - TA)" },
     { name: "levels_B", type: "str", desc: "Уровни University B, например PVR:high,TR:low,TA:low" },
     { name: "price_shown", type: "bool01", desc: "1 = цена показывалась (SHOW_PRICE)" },
     { name: "c_no_info", type: "bool01", desc: "1 = у University C не было информации по трем параметрам (C_NO_INFO)" },
     { name: "started_at", type: "datetime", desc: "Когда нажата «Начать» (ISO, UTC)" },
-    { name: "completed_at", type: "datetime", desc: "Когда сделан окончательный выбор (ISO, UTC)" },
+    { name: "completed_at", type: "datetime", desc: "Когда даны все ответы (ISO, UTC)" },
     { name: "age_range", type: "str", desc: "Возраст диапазоном со стартового экрана" },
     { name: "viewport_w", type: "int", desc: "Ширина окна при старте, px" },
+    { name: "lang", type: "str", desc: "Язык игры: ru" },
     { name: "map_layout", type: "str", desc: "Расстановка зданий на карте слева направо, например C,A,B" },
     { name: "visit_order", type: "str", desc: "Порядок посещения университетов, например B,C,A" },
     { name: "t_start", type: "sec", desc: "Время на стартовом экране" },
@@ -56,9 +57,9 @@ window.M2_FIELDS = [
     { name: "t_A_check", type: "sec", desc: "Время на проверке University A" },
     { name: "t_B_check", type: "sec", desc: "Время на проверке University B" },
     { name: "t_C_check", type: "sec", desc: "Время на проверке University C" },
-    { name: "choice_first", type: "str", desc: "Первый выбор: A, B или C" },
-    { name: "t_choice_first", type: "sec", desc: "Время на экране первого выбора" },
-    { name: "q_target", type: "str", desc: "Университет, о котором анкета (= choice_first)" },
+    { name: "choice", type: "str", desc: "Какой университет выбрал участник: A, B или C. Выбор один, анкета и намерение про него" },
+    { name: "choice_B", type: "bool01", desc: "0 = University B не выбран, 1 = выбран" },
+    { name: "t_choice", type: "sec", desc: "Время на экране выбора" },
     { name: "PVR1", type: "int", desc: "Пункт анкеты PVR1, 1-7" },
     { name: "PVR2", type: "int", desc: "Пункт анкеты PVR2, 1-7" },
     { name: "PVR3", type: "int", desc: "Пункт анкеты PVR3, 1-7" },
@@ -88,36 +89,17 @@ window.M2_FIELDS = [
     { name: "PIC4", type: "int", desc: "Пункт анкеты PIC4, 1-7" },
     { name: "PIC5", type: "int", desc: "Пункт анкеты PIC5, 1-7" },
     { name: "PIC6", type: "int", desc: "Пункт анкеты PIC6, 1-7" },
+    { name: "INT1", type: "int", desc: "Намерение записаться в выбранный университет, пара INT1, 1-7" },
+    { name: "INT2", type: "int", desc: "Намерение записаться в выбранный университет, пара INT2, 1-7" },
+    { name: "INT3", type: "int", desc: "Намерение записаться в выбранный университет, пара INT3, 1-7" },
+    { name: "INT4", type: "int", desc: "Намерение записаться в выбранный университет, пара INT4, 1-7" },
+    { name: "INT5", type: "int", desc: "Намерение записаться в выбранный университет, пара INT5, 1-7" },
     { name: "t_q_PVR", type: "sec", desc: "Время на экране анкеты PVR" },
     { name: "t_q_TR", type: "sec", desc: "Время на экране анкеты TR" },
     { name: "t_q_TA", type: "sec", desc: "Время на экране анкеты TA" },
     { name: "t_q_PR", type: "sec", desc: "Время на экране анкеты PR" },
     { name: "t_q_PIC", type: "sec", desc: "Время на экране анкеты PIC" },
-    { name: "q_remind", type: "int", desc: "Сколько раз открывали карточки во время анкеты" },
-    { name: "int_order", type: "str", desc: "Порядок университетов в намерении (= порядок посещения)" },
-    { name: "INT_A1", type: "int", desc: "Намерение, пара INT1, University A, 1-7" },
-    { name: "INT_A2", type: "int", desc: "Намерение, пара INT2, University A, 1-7" },
-    { name: "INT_A3", type: "int", desc: "Намерение, пара INT3, University A, 1-7" },
-    { name: "INT_A4", type: "int", desc: "Намерение, пара INT4, University A, 1-7" },
-    { name: "INT_A5", type: "int", desc: "Намерение, пара INT5, University A, 1-7" },
-    { name: "INT_B1", type: "int", desc: "Намерение, пара INT1, University B, 1-7" },
-    { name: "INT_B2", type: "int", desc: "Намерение, пара INT2, University B, 1-7" },
-    { name: "INT_B3", type: "int", desc: "Намерение, пара INT3, University B, 1-7" },
-    { name: "INT_B4", type: "int", desc: "Намерение, пара INT4, University B, 1-7" },
-    { name: "INT_B5", type: "int", desc: "Намерение, пара INT5, University B, 1-7" },
-    { name: "INT_C1", type: "int", desc: "Намерение, пара INT1, University C, 1-7" },
-    { name: "INT_C2", type: "int", desc: "Намерение, пара INT2, University C, 1-7" },
-    { name: "INT_C3", type: "int", desc: "Намерение, пара INT3, University C, 1-7" },
-    { name: "INT_C4", type: "int", desc: "Намерение, пара INT4, University C, 1-7" },
-    { name: "INT_C5", type: "int", desc: "Намерение, пара INT5, University C, 1-7" },
-    { name: "int_remind_A", type: "int", desc: "Сколько раз открывали карточки University A на экране намерения" },
-    { name: "int_remind_B", type: "int", desc: "Сколько раз открывали карточки University B на экране намерения" },
-    { name: "int_remind_C", type: "int", desc: "Сколько раз открывали карточки University C на экране намерения" },
-    { name: "t_int_A", type: "sec", desc: "Время на экране намерения University A" },
-    { name: "t_int_B", type: "sec", desc: "Время на экране намерения University B" },
-    { name: "t_int_C", type: "sec", desc: "Время на экране намерения University C" },
-    { name: "choice_final", type: "str", desc: "Окончательный выбор: A, B или C" },
-    { name: "choice_changed", type: "bool01", desc: "1 = окончательный выбор отличается от первого" },
-    { name: "t_choice_final", type: "sec", desc: "Время на экране окончательного выбора" },
-    { name: "t_total", type: "sec", desc: "От нажатия «Начать» до окончательного выбора: все время, вместе с ходьбой, ожиданием сервера и перерывами" }
+    { name: "t_int", type: "sec", desc: "Время на экране намерения" },
+    { name: "q_remind", type: "int", desc: "Сколько раз открывали карточки во время анкеты и намерения" },
+    { name: "t_total", type: "sec", desc: "От нажатия «Начать» до последнего ответа: все время, вместе с ходьбой, ожиданием сервера и перерывами" }
 ];

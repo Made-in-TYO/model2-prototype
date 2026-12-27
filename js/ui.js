@@ -13,7 +13,8 @@
   var SHORT = /(^|[\s\u00a0(«])([а-яА-Яa-zA-Z][а-яa-z]?|\d{1,3}) (?=\S)/g;
   // «University A» тоже не разрывается, а после буквы университета перенос можно.
   function tie(text) {
-    return text.replace(SHORT, "$1$2\u00a0").replace(SHORT, "$1$2\u00a0").replace(/University[ \u00a0]([ABC])(?:\u00a0|(?![\wа-я]))/g, function (m, u) {
+    return text.replace(/(\d)-(\d)/g, "$1\u2060-\u2060$2") // «15-20» не рвется на дефисе
+      .replace(SHORT, "$1$2\u00a0").replace(SHORT, "$1$2\u00a0").replace(/University[ \u00a0]([ABC])(?:\u00a0|(?![\wа-я]))/g, function (m, u) {
       return "University\u00a0" + u + (m.slice(-1) === u ? "" : " ");
     });
   }

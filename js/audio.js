@@ -17,7 +17,6 @@
 
   var ctx = null, master = null, music = null, ready = {}, asked = {};
   var enabled = true, ended = false, hidden = false, stepNo = 0;
-  var held = false; // игра ждет ответ сервера: звук уже разрешен нажатием, но музыка начнется вместе с игрой
   var made = 0; // сколько записей запущено (для тестов)
 
   function nothing() { /* без этого звука игра продолжается */ }
@@ -86,7 +85,7 @@
     } catch (e) { return null; }
   }
   function startMusic() {
-    if (!music && !hidden && !held) music = play("music", LEVEL.music);
+    if (!music && !hidden) music = play("music", LEVEL.music);
   }
 
   // Разбудить звук. Если нажатия еще не было, браузер откажет: это не ошибка, попробуем при следующем нажатии.
@@ -97,10 +96,8 @@
     try { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(v, ctx.currentTime); } catch (e) { /* нет */ }
   }
   // Создает AudioContext. Вызывать только из обработчика нажатия (так браузер разрешает звук).
-  // wait - звук разрешен, но музыку пока не начинать: игра ждет ответ сервера. Потом begin() без wait.
-  function begin(wait) {
+  function begin() {
     if (ended) return;
-    held = wait === true;
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -121,7 +118,7 @@
     enabled = !!on;
     if (!ctx || ended) return;
     volume(enabled ? 1 : 0);
-    if (enabled) begin(held);
+    if (enabled) begin();
     else try { ctx.suspend(); } catch (e) { /* нет */ }
   }
 
