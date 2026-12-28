@@ -287,6 +287,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* Круглый переключатель рисуем сами: у браузеров он выглядит по-разному, а после ответа бледнеет. */
 .answer input { flex: none; width: 24px; height: 24px; margin: 0; -webkit-appearance: none; appearance: none; border: 2px solid var(--line); border-radius: 50%; background: #fffaf0; cursor: inherit; opacity: 1; }
 .answer input:checked { background: radial-gradient(circle, var(--green) 0 45%, #fffaf0 52%); }
+.question--missing { outline: 2px solid var(--no); outline-offset: 3px; }
 .question--done .answer { cursor: default; }
 .fb { margin-top: 10px; font-weight: 700; }
 .fb--ok { color: var(--ok); }
@@ -366,7 +367,7 @@ a.btn { display: grid; place-items: center; text-decoration: none; }
   .choice__text { align-items: flex-start; width: 108px; }
   .choice__name { font-size: 18px; line-height: 24px; }
 }
-@media (orientation: landscape) and (max-width: 640px) { .choice__card { gap: 4px !important; } .choice__pic { width: 42px !important; } }
+@media (orientation: landscape) and (max-width: 640px) { .choice__card { gap: 4px !important; } .choice__pic { width: 42px !important; height: auto !important; } }
 /* Узкие телефоны: поля меньше, чтобы 7 кнопок шкалы были не уже 40 px с промежутком 8 px. */
 @media (max-width: 389px) {
   .pane { left: 4px; right: 4px; }

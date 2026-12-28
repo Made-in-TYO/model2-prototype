@@ -29,7 +29,7 @@
   var CARDS = window.M2_CARDS;
   var PANES = window.M2_PANES;
   var AUDIO = window.M2_AUDIO || { begin: function () {}, setEnabled: function () {}, sfx: function () {}, finish: function () {} };
-  var STUDY_VERSION = "m2-v6-2026-12-28.1";
+  var STUDY_VERSION = "m2-v6-2026-12-28.2";
   var LANG = "ru"; // язык, на котором идет игра, записывается в поле lang
   var SAVE_V = 8; // 26.12 конец игры другой, 27.12 новое поле в записи: недоигранное в старой версии не продолжаем, игра начинается сначала
   var UNIS = ["A", "B", "C"];
@@ -762,7 +762,7 @@
       var val = "o" + (i + 1);
       var input = el("input", { type: "radio", name: "fc_" + q.id, value: val, "data-name": "fc_" + q.id, "data-value": val });
       if (ans[q.id] === val) input.checked = true;
-      input.addEventListener("change", function () { ans[q.id] = val; answered(input.parentNode); save(); paint(); onPick(); });
+      input.addEventListener("change", function () { ans[q.id] = val; set.classList.remove("question--missing"); answered(input.parentNode); save(); paint(); onPick(); });
       set.appendChild(el("label", { class: "answer" }, [input, el("span", { text: q.options[key] })]));
     });
     set.appendChild(el("p", { class: "fb", hidden: true }));
@@ -785,7 +785,7 @@
     var submit = actions({
       cls: "pane__foot", text: s.submit.text, hint: s.needAll.text,
       ready: function () { return !missing().length; },
-      miss: function () { reveal(sets[missing()[0]]); },
+      miss: function () { missing().forEach(function (p) { sets[p].classList.add("question--missing"); }); reveal(sets[missing()[0]]); }, // красная рамка, как в анкете
       go: function () { if (st.checked.indexOf(u) < 0) { scoreCheck(u, ans); showResult(); } }
     });
     // После ответа: варианты заблокированы, под каждым вопросом «Верно» или правильный текст из карточки.

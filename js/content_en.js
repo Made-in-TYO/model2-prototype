@@ -40,7 +40,7 @@ window.M2_LANGS.en = {
       {
         "code": "PVR",
         "name": "Verification protocols",
-        "def": "The rules and steps for checking answers from generative AI in a study program: what to check, what to check it against, and how. It is recommended to verify information from AI against reliable external sources.",
+        "def": "The rules and steps for checking answers from generative AI in a study program: what to check, how, and against what, for example, external sources.",
         "example": "At a pharmacy, the rules require two employees to check every prescription that was read by AI.",
         "source": "Kasneci et al., 2023"
       },
@@ -54,7 +54,7 @@ window.M2_LANGS.en = {
       {
         "code": "TA",
         "name": "Transparency of the criteria for assessing and selecting work",
-        "def": "How complete, clear, and accurate you find the information about who assesses work, by which criteria, and how the best work is selected. To make this possible, the criteria and expectations are described explicitly and in advance.",
+        "def": "How complete, clear, and accurate you find the information about who assesses work, by which criteria, what is expected of it, and how the best work is selected.",
         "example": "A cooking contest's website shows right away who judges the dishes and what lowers the score.",
         "source": "Schnackenberg & Tomlinson, 2016; Jönsson & Prins, 2019"
       },
@@ -62,7 +62,7 @@ window.M2_LANGS.en = {
         "code": "PR",
         "name": "Perceived academic rigor",
         "def": "How much a program requires students to work actively with meaningful content, think at a high level (analyze, compare, build arguments), and meet high but achievable expectations.",
-        "example": "In a course, you do not just summarize a topic: you have to find the weak points in someone else's argument and defend your own solution.",
+        "example": "Every week a coach raises the training load, but only to a level the athletes can handle.",
         "source": "Draeger et al., 2013"
       },
       {

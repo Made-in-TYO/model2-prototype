@@ -39,7 +39,7 @@ window.M2_LANGS.es = {
       {
         "code": "PVR",
         "name": "Protocolos de verificación",
-        "def": "Reglas y pasos para verificar las respuestas de la IA generativa en un programa académico: qué verificar, con qué compararlo y cómo hacerlo. Se recomienda verificar la información de la IA con fuentes externas confiables.",
+        "def": "Reglas y pasos para verificar las respuestas de la IA generativa en un programa académico: qué verificar, cómo hacerlo y con qué compararlo, por ejemplo, con fuentes externas.",
         "example": "En una farmacia, las reglas exigen que dos empleados revisen cada receta que haya leído la IA.",
         "source": "Kasneci et al., 2023"
       },
@@ -53,7 +53,7 @@ window.M2_LANGS.es = {
       {
         "code": "TA",
         "name": "Transparencia de los criterios de evaluación y selección de los trabajos",
-        "def": "Qué tan completa, clara y precisa le parece la información sobre quién evalúa los trabajos de los estudiantes, con qué criterios y cómo se seleccionan los mejores. Para que esta información sea completa, clara y precisa, los criterios y las expectativas se describen de forma explícita y con anticipación.",
+        "def": "Qué tan completa, clara y precisa le parece la información sobre quién evalúa los trabajos de los estudiantes, con qué criterios, qué se espera de esos trabajos y cómo se seleccionan los mejores.",
         "example": "En el sitio web de un concurso de cocina se ve de inmediato quién juzga los platos y por qué motivos se descuentan puntos.",
         "source": "Schnackenberg & Tomlinson, 2016; Jönsson & Prins, 2019"
       },
@@ -61,7 +61,7 @@ window.M2_LANGS.es = {
         "code": "PR",
         "name": "Rigor académico percibido",
         "def": "En qué medida un programa exige que los estudiantes trabajen activamente con contenidos relevantes, apliquen un pensamiento de alto nivel (analizar, comparar, argumentar) y cumplan expectativas altas, pero alcanzables.",
-        "example": "En un curso no basta con resumir un tema: usted tiene que encontrar los puntos débiles del argumento de otra persona y defender su propia solución.",
+        "example": "Cada semana, un entrenador aumenta la carga de entrenamiento, pero solo hasta un nivel que los deportistas pueden soportar.",
         "source": "Draeger et al., 2013"
       },
       {
