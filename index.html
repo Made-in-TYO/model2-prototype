@@ -1,91 +1,15 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'">
-  <meta name="referrer" content="no-referrer">
-  <meta name="format-detection" content="telephone=no">
-  <meta name="theme-color" content="#2f4f3a">
-  <title>Выберите, где учиться</title>
-  <link rel="icon" href="data:,">
-  <script>
-    // Обрыв связи: если файл игры не загрузился, страница сама открывается заново, до двух раз, а потом просит обновить ее.
-    (function () {
-      "use strict";
-      var KEY = "nirma-m2v6-load", TEXTS = {
-        ru: ["Игра загрузилась не полностью. Проверьте интернет и обновите страницу.", "Обновить страницу"],
-        en: ["The game did not load completely. Check your internet connection and refresh the page.", "Refresh the page"],
-        es: ["El juego no se cargó por completo. Revise su conexión a internet y actualice la página.", "Actualizar la página"],
-        th: ["โหลดเกมไม่ครบ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้", "รีเฟรชหน้านี้"]
-      };
-      function words(i) { // язык еще не выбран - на всех языках сразу
-        var k = null, all = [];
-        try { k = window.sessionStorage.getItem("nirma-m2v6-lang"); } catch (e) { /* нет хранилища */ }
-        if (TEXTS[k]) return TEXTS[k][i];
-        for (k in TEXTS) all.push(TEXTS[k][i]);
-        return all.join(i ? " / " : "\n\n");
-      }
-      function tell() {
-        var box = document.getElementById("screen"), p = document.createElement("p"), b = document.createElement("button");
-        if (!box) { document.addEventListener("DOMContentLoaded", tell); return; }
-        box.textContent = "";
-        p.className = "boot";
-        p.textContent = words(0);
-        b.type = "button";
-        b.className = "btn boot__btn";
-        b.textContent = words(1);
-        b.onclick = function () { window.location.reload(); };
-        box.appendChild(p);
-        box.appendChild(b);
-      }
-      window.M2_FAIL = function () {
-        var n = 2;
-        if (window.M2_BROKEN) return;
-        window.M2_BROKEN = true; // app.js игру не начнет
-        if (navigator.onLine === false) { // интернета нет совсем: ждем его здесь, иначе вместо игры откроется страница ошибки браузера
-          tell();
-          window.addEventListener("online", function () { window.location.reload(); });
-          return;
-        }
-        try { n = Number(window.sessionStorage.getItem(KEY)) || 0; window.sessionStorage.setItem(KEY, String(n + 1)); } catch (e) { n = 2; }
-        if (n < 2) setTimeout(function () { window.location.reload(); }, 1000 + 2000 * n);
-        else tell();
-      };
-      // Только код и стили: без музыки, звуков и картинок игра проходится и так.
-      window.addEventListener("error", function (e) {
-        var t = e.target, file = t && t.getAttribute ? t.getAttribute("src") || t.getAttribute("href") || "" : "";
-        if (/^(js|css)\//.test(file) && file !== "js/audio.js") window.M2_FAIL();
-      }, true);
-      window.addEventListener("load", function () { // загрузилось все: следующий обрыв считаем заново
-        try { if (!window.M2_BROKEN) window.sessionStorage.removeItem(KEY); } catch (e) { /* нет хранилища */ }
-      });
-    })();
-  </script>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Выбор программы</title>
+<script>location.replace("https://choose-your-program.github.io/" + ("?from=proba"));</script>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center; font: 18px/1.5 system-ui, sans-serif; background: #f6eeda; color: #2b2433; } a { color: #2f4f3f; }</style>
 </head>
 <body>
-  <header class="topbar" id="topbar" hidden>
-    <svg class="topbar__cap" viewBox="0 0 34 26" aria-hidden="true"><g fill="#f6eedb"><path d="M17 1 33 9 17 17 1 9z"/><path d="M8 14.5v6c2.5 2.8 15.5 2.8 18 0v-6L17 19z"/><circle cx="30.5" cy="20.5" r="2"/></g><path fill="none" stroke="#f6eedb" stroke-width="1.8" d="M30.5 10.5v8"/></svg>
-    <span class="topbar__name" id="barName"></span>
-    <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true"><span>&#9835;</span></button>
-  </header>
-  <main id="screen" tabindex="-1"><p class="boot">Загрузка... / Loading... / Cargando... / กำลังโหลด...</p></main>
-  <noscript><p class="noscript">Для игры нужно включить JavaScript в браузере.<br><br>To play, turn on JavaScript in your browser.<br><br>Para jugar, active JavaScript en su navegador.<br><br>กรุณาเปิดใช้ JavaScript ในเบราว์เซอร์เพื่อเล่นเกม</p></noscript>
-  <script src="js/content.js"></script>
-  <script src="js/fields.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/net.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/sprites.js"></script>
-  <script src="js/scene.js"></script>
-  <script src="js/walk.js"></script>
-  <script src="js/cards.js"></script>
-  <script src="js/map.js"></script>
-  <script src="js/uni.js"></script>
-  <script src="js/panes.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/app.js"></script>
+<p>Игра переехала на новый адрес.</p>
+<p><a href="https://choose-your-program.github.io/?from=proba">Открыть игру</a></p>
 </body>
 </html>
